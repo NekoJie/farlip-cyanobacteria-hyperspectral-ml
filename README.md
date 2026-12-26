@@ -157,6 +157,7 @@ farlip-cyanobacteria-hyperspectral-ml/
 ├── target_gate_data/       # Non-target spectra, integrated dataset and gate
 ├── requirements.txt
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
@@ -173,7 +174,11 @@ Notebook 04 saves prediction arrays, original/refined spatial maps, gate scores,
 
 The biological reference image `assets/WS14_reference_example.webp` is adapted from Figure 2A of [the related paper](https://doi.org/10.1093/ismeco/ycag370), © The Author(s) 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is not an output of the machine-learning workflow.
 
-Only four designated environmental WS14/WS17 LIF examples and relevant derived data are included. The included LIF copies preserve image data and acquisition settings; only the local account name in the embedded experiment path has been redacted. Raw culture scans are not distributed. Consult the paper's data-availability statement and confirm sharing permissions for data extracts and serialized models before public release. The paper's CC BY licence does not automatically license the software or underlying data; a separate software licence has not yet been selected.
+Only four designated environmental WS14/WS17 LIF examples and relevant derived data are included. The included LIF copies preserve image data and acquisition settings; only the local account name in the embedded experiment path has been redacted. Raw culture scans are not distributed. Consult the paper's data-availability statement and confirm sharing permissions for data extracts and serialized models before public release.
+
+## License
+
+The original project source code is licensed under the [MIT License](LICENSE), Copyright (c) 2026 Shujie Wu. This licence applies to the software; it does not grant permission to reuse raw microscopy data, derived spectra, trained model bundles or third-party materials. These remain subject to their respective rights and permissions. The adapted published reference figure is available under CC BY 4.0 as attributed above.
 
 ## Contact
 
