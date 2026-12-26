@@ -1,5 +1,7 @@
 # Pixel-Based Detection of Far-Red Light Photoacclimation (FaRLiP) in Cyanobacteria Using Confocal Hyperspectral Fluorescence Imaging
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25670822.svg)](https://doi.org/10.5281/zenodo.25670822)
+
 **Project development:** Shujie Wu, in collaboration with ChatGPT (GPT-6.2 Sol).
 
 This repository contains Python notebooks for the pixel-based classification of far-red light photoacclimation (FaRLiP)-associated fluorescence phenotypes in cyanobacterial cultures and environmental microscopy images. It combines a two-stage machine-learning framework with automated identification of candidate cellular regions and extraction of their representative fluorescence spectra.
