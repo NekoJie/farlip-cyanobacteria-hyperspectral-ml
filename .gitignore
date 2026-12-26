@@ -1,0 +1,35 @@
+# Python environment and local development files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+
+# Raw data: allow only the four reviewed environmental example files.
+# Other raw microscopy data must be explicitly reviewed before release.
+/data/**
+!/data/lambda-sahara/
+!/data/lambda-sahara/WS14-26_envir_lambda.lif
+!/data/lambda-sahara/WS14-32_envir_lambda.lif
+!/data/lambda-sahara/WS14-37_envir_lambda.lif
+!/data/lambda-sahara/WS17_envir_lambda.lif
+
+# Private sample files and mixed screening logs
+**/*WS15*
+**/*ws15*
+**/*cave_*
+/target_gate_data/screening_log.csv
+
+# Generated artifacts and local training caches
+/notebooks/checkpoints/
+/results/prepared/
+/results/predictions/
+/results/two_stage/
+/results/WS14_baseline_overlay.png
+/results/WS14_baseline_stats.csv

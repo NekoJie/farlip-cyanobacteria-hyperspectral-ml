@@ -1,0 +1,10 @@
+Experiment,Feature set,mean,std
+Combined,Far-red only,0.8547,0.0687
+Combined,Full spectrum,0.8736,0.0774
+Combined,Without far-red,0.826,0.0679
+Culture-only,Far-red only,0.777,0.0448
+Culture-only,Full spectrum,0.813,0.0392
+Culture-only,Without far-red,0.7806,0.0488
+Environment-only,Far-red only,0.8637,0.069
+Environment-only,Full spectrum,0.8778,0.0711
+Environment-only,Without far-red,0.8364,0.0706
