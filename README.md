@@ -2,82 +2,64 @@
 
 **Project development:** Shujie Wu, in collaboration with ChatGPT (GPT-6.2 Sol).
 
-A reproducible, notebook-based Python workflow for identifying far-red light photoacclimation (FaRLiP)-associated fluorescence phenotypes in cyanobacterial cultures and environmental microscopy images.
+This repository contains Python notebooks for the pixel-based classification of far-red light photoacclimation (FaRLiP)-associated fluorescence phenotypes in cyanobacterial cultures and environmental microscopy images. It combines a two-stage machine-learning framework with automated identification of candidate cellular regions and extraction of their representative fluorescence spectra.
 
-The project integrates spectral preprocessing, pixel-based supervised machine learning, non-target fluorescence screening, spatial classification, automated identification of candidate cellular regions, and extraction of representative fluorescence spectra from Leica `.lif` lambda scans.
+Related biological study: [Far-red light photosynthesis contributes to the ecology of an inland sabkha ecosystem](https://doi.org/10.1093/ismeco/ycag370) (ISME Communications, 2026).
 
-![Example of predicted regions and representative spectral profiles in WS14-32](assets/WS14_prediction_example.png)
+## Features
 
-*Example output from Notebook 04: WS14-32, series 0, medium-plus-high GMM foreground, 80th-percentile intensity refinement. Green and blue identify predicted non-FaRLiP and FaRLiP regions. Boxes are predicted connected regions, not independently identified cells.*
+- Load Leica `.lif` lambda scans using `readlif` and reconstruct hyperspectral image cubes `(H, W, L)`.
+- Detect fluorescent foreground using a three-component Gaussian mixture model (GMM) and estimate the background spectrum.
+- Preprocess spectra through wavelength interpolation, background correction, Savitzky–Golay smoothing, negative-value clipping and pixel-wise maximum normalisation.
+- Explore spectral variation using PCA and K-means clustering; review atypical fluorescence candidates spatially and spectrally.
+- Train and compare logistic regression (LR), random forest (RF) and support vector machine (SVM) models using culture, environmental and combined training data with group-aware validation.
+- Apply a **Target Gate SVM** to reject provisional non-target fluorescence before classifying retained spectra with a second **FaRLiP SVM**.
+- Reconstruct pixel-level classification maps, with optional intensity refinement to suppress weak signals.
+- Automatically identify connected, same-class candidate cellular regions, draw ROI bounding boxes and extract representative mean fluorescence spectra.
+- Export classification maps, prediction arrays, spectral figures and summary tables.
 
-## 1. Scientific rationale
+![Automated identification of representative regions and spectral profiles in WS14-32](assets/WS14_prediction_example.png)
 
-FaRLiP enables some cyanobacteria to acclimate to far-red light. Confocal lambda scans can reveal distinct emission profiles associated with this phenotype, but natural samples also contain weak, mixed, and atypical fluorescence. A binary classifier alone must assign every input spectrum to one of two classes, which can create false-positive FaRLiP predictions.
+*Example output (WS14-32, series 0): green = predicted non-FaRLiP; blue = predicted FaRLiP. White boxes identify representative connected regions after optional intensity refinement (80th percentile), not independently segmented cells.*
 
-This workflow uses two stages:
+## Installation
 
-- **Target Gate:** a support vector machine (SVM) that screens target-like versus provisional non-target fluorescence. Spectra below the stored decision threshold (−0.45) are rejected.
-- **FaRLiP classification:** a Combined (culture + environmental) SVM classifies the retained spectra as non-FaRLiP or FaRLiP. A single-stage prediction using the same SVM is retained for comparison.
+> Developed and tested locally using Python **3.12.10**. Use the pinned package versions in `requirements.txt` for compatibility with the saved models. Installation and retraining have not been independently tested on all operating systems.
 
-These are spectral-phenotype predictions, not direct genetic, biochemical, or physiological confirmation of FaRLiP.
+Clone the repository (access is required while it is private):
 
-## 2. Analysis workflow
-
-```text
-Leica LIF lambda scan (x, y, wavelength)
-                |
-       Foreground detection
-     (3-component intensity GMM)
-                |
-       Spectral preprocessing
-         (35 wavelength features)
-                |
-          Target Gate SVM
-            /          \
-       Rejected      Retained
-                        |
-             Combined FaRLiP SVM
-              /                \
-        non-FaRLiP           FaRLiP
-                        |
-       Spatial maps, optional intensity filtering,
-       automated connected-region identification,
-       representative spectral extraction and export
+```bash
+git clone https://github.com/NekoJie/farlip-cyanobacteria-hyperspectral-ml.git
+cd farlip-cyanobacteria-hyperspectral-ml
 ```
 
-Preprocessing uses linear interpolation to 600–770 nm at 5 nm intervals, mean background subtraction, Savitzky–Golay smoothing (window 5, polynomial order 3), clipping of negative intensities and pixel-wise maximum normalisation. The wavelength range must be covered by the input scan; extrapolation is not allowed.
-
-Foreground segmentation uses a three-component Gaussian mixture model (GMM) on total raw fluorescence intensity. The lowest-intensity component provides a background estimate. The default foreground is the medium- and high-intensity components; high-only selection is optional.
-
-## 3. Installation
-
-The original environment used Python **3.12.10**. The pinned dependencies in `requirements.txt` are the original environment's package versions. Recreate that environment where possible, particularly when loading saved scikit-learn models.
-
-From the project root (Windows PowerShell):
+**Windows (PowerShell)**
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-On macOS or Linux (with Python 3.12 installed):
+**macOS / Linux**
 
 ```bash
 python3.12 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt
 ```
 
-Open the `notebooks/` folder in VS Code or Jupyter and select the new `.venv` Python kernel. Start notebooks with `notebooks/` as their working directory (several development notebooks resolve paths relative to it). Check that `Path.cwd().name` is `notebooks` if paths cannot be found.
+Open the `notebooks/` directory in VS Code or Jupyter, select the `.venv` kernel and start notebooks with `notebooks/` as their working directory. Load only trusted serialized model bundles.
 
-Load only trusted model bundles. The original pinned environment should be used for model compatibility; installation and full retraining on other platforms have not been independently verified.
+## Usage
 
-## 4. Quick start: predict a new image
+To classify a new hyperspectral fluorescence image, use [Notebook 04: Automated image prediction](notebooks/04_automated_image_prediction.ipynb). The repository includes two trained models:
 
-The saved models are included at `results/models/farlip_model_bundle.joblib` and `target_gate_data/models/target_gate_svm.joblib`. Routine prediction does not require the training notebooks or `prepared_spectra.npz`.
+- `target_gate_data/models/target_gate_svm.joblib` — Target Gate SVM, decision threshold −0.45.
+- `results/models/farlip_model_bundle.joblib` — Combined FaRLiP SVM and other evaluated classifiers.
 
-1. Place an authorised Leica `.lif` lambda scan under `data/` (e.g. `data/lambda-sahara/`). Input must be a compatible 2D spectral series with one Z-plane and one time point.
-2. Open [`notebooks/04_automated_image_prediction.ipynb`](notebooks/04_automated_image_prediction.ipynb).
-3. Edit Section 1.2. The supplied example is:
+No model retraining is required for routine prediction.
+
+1. Place an authorised `.lif` file under `data/`, for example `data/lambda-sahara/`. Use a compatible 2D spectral series (one Z-plane and one time point) covering 600–770 nm.
+2. Open Notebook 04 and edit the input settings in Section 1.2:
 
    ```python
    data_file = "lambda-sahara/WS14-32_envir_lambda.lif"
@@ -85,46 +67,72 @@ The saved models are included at `results/models/farlip_model_bundle.joblib` and
    channel_index = 0
    include_endpoint = True
    foreground_strategy = "medium_high"
-   export_results = False  # Preview first; True to export
+   export_results = False
    ```
 
-   Choose `image_index`, `channel_index`, and the wavelength endpoint convention according to the actual image metadata. Inspect the displayed series and wavelength compatibility.
-4. Run Sections 1–6. Compare the single-stage and two-stage maps. In Sections 6.1–6.2 compare intensity percentiles (0, 20, 40, 60, 80) and select the desired refinement. The percentile is calculated within the valid foreground. `0` keeps all valid foreground; higher percentiles can remove faint structures. Selection is optional and should be reported.
-5. Run Section 7 for class-wide spectral profiles; Section 7.1 shows the largest eligible connected regions and their mean profiles. Adjust `min_region_size` and `max_regions_per_class` for visualization only.
-6. Enable `export_results` and run Section 8. An existing output directory is protected from overwriting; move it or choose preview mode when repeating a prediction.
+3. Run Sections 1–6 to inspect the wavelength metadata, foreground mask and single-stage/two-stage classification. Select an optional intensity threshold in Sections 6.1–6.2 (0, 20, 40, 60 or 80th percentile of valid foreground; 0 retains all valid foreground).
+4. Run Section 7 for class-wide spectral profiles, then Section 7.1 for automatic ROI selection and mean regional spectra. Adjust `min_region_size` and `max_regions_per_class` for the representative-region display.
+5. Set `export_results = True` and run Section 8 to save the results. Existing output directories are protected from accidental overwriting.
 
-Map colours: black = background/excluded, green = predicted non-FaRLiP, blue = predicted FaRLiP, amber = Gate-rejected. White ROI boxes and white/yellow ROI numbers mark illustrative connected regions. Gate-rejected pixels are not automatically non-FaRLiP cells.
+Classification map colours: black = background/excluded; green = non-FaRLiP; blue = FaRLiP; gate-rejected = separately marked, not automatically non-FaRLiP. White boxes and white/yellow ROI numbers mark illustrative predicted regions.
 
-## 5. Notebook development and reproducibility
+## Analysis workflow
 
-Notebook numbering is not the complete execution order. Notebook 04 is the final deployment notebook; `03a_exploratory_model_disagreement.ipynb` preserves the scientifically distinct original discovery workflow.
+```text
+Leica LIF lambda scan
+        |
+Foreground detection and spectral preprocessing
+        |
+Target Gate (SVM) --> Provisional non-target / rejected
+        |
+Retained target-like fluorescence
+        |
+FaRLiP classifier (Combined SVM)
+        |
+non-FaRLiP / FaRLiP spatial maps
+        |
+Optional intensity refinement, automated regional ROI extraction
+        |
+Representative spectra and results export
+```
+
+All models use 35 spectral features spanning 600–770 nm at 5 nm sampling intervals. Linear interpolation does not extrapolate; background subtraction, Savitzky–Golay smoothing (window 5, polynomial order 3), negative-value clipping and pixel-wise maximum normalisation are applied consistently. GMM foreground selection defaults to medium-plus-high intensity components; high-only selection is optional.
+
+## Notebooks
 
 | Notebook | Purpose |
 | --- | --- |
-| [`01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb) | Explore WS14-32 spectra, segmentation and published ROI annotations. Export the labelled WS14 development data. |
-| [`01b_culture_data_extraction.ipynb`](notebooks/01b_culture_data_extraction.ipynb) | Extract labelled FRL/WL culture spectra. The reference culture extracts are included; raw culture scans are not. |
-| [`01c_environmental_data_extraction.ipynb`](notebooks/01c_environmental_data_extraction.ipynb) | Extract WS17 published reference ROI spectra without fitting a classifier. |
-| [`02_training_data_preparation.ipynb`](notebooks/02_training_data_preparation.ipynb) | Align wavelengths and preprocess spectra; generate group-aware development folds and the reserved WS17 test subset. |
-| [`03_supervised_machine_learning.ipynb`](notebooks/03_supervised_machine_learning.ipynb) | Compare LR, RF and SVM under culture-only, environment-only and combined training; tune, train, evaluate and export the model bundle. |
-| [`03a_exploratory_model_disagreement.ipynb`](notebooks/03a_exploratory_model_disagreement.ipynb) | Original development workflow: inspect disagreements in WS17 and export the atypical-spectrum discovery reference. |
-| [`01d_non_target_spectral_extraction.ipynb`](notebooks/01d_non_target_spectral_extraction.ipynb) | Discover and manually review reference-based non-target candidate regions. |
-| [`01e_unsupervised_non_target_discovery.ipynb`](notebooks/01e_unsupervised_non_target_discovery.ipynb) | Discover additional candidates using PCA/K-means, local background and spectral/spatial review. |
-| [`01f_non_target_dataset_integration.ipynb`](notebooks/01f_non_target_dataset_integration.ipynb) | Integrate development annotations; check class, wavelength and pixel compatibility. |
-| [`02a_target_gate_training.ipynb`](notebooks/02a_target_gate_training.ipynb) | Select and fit the Target Gate with ROI-grouped validation. |
-| [`02b_two_stage_spectral_classification.ipynb`](notebooks/02b_two_stage_spectral_classification.ipynb) | Evaluate target screening, FaRLiP detection and spatial classification on WS17. |
-| [`04_automated_image_prediction.ipynb`](notebooks/04_automated_image_prediction.ipynb) | Apply both exported models to a new scan, identify candidate cellular regions, extract representative fluorescence spectra and export results. |
+| [01](notebooks/01_data_exploration.ipynb) | Explore hyperspectral data and extract labelled WS14 development spectra. |
+| [01b](notebooks/01b_culture_data_extraction.ipynb) | Extract labelled FRL/WL culture spectra. |
+| [01c](notebooks/01c_environmental_data_extraction.ipynb) | Extract published WS17 reference ROI spectra. |
+| [02](notebooks/02_training_data_preparation.ipynb) | Preprocess spectra and create group-aware validation folds. |
+| [03](notebooks/03_supervised_machine_learning.ipynb) | Train, compare, evaluate and export FaRLiP classifiers. |
+| [03a](notebooks/03a_exploratory_model_disagreement.ipynb) | Examine model disagreement and discover atypical fluorescence references in WS17. |
+| [01d](notebooks/01d_non_target_spectral_extraction.ipynb) | Extract reference-based non-target candidates. |
+| [01e](notebooks/01e_unsupervised_non_target_discovery.ipynb) | Discover and review additional non-target candidates using PCA/K-means. |
+| [01f](notebooks/01f_non_target_dataset_integration.ipynb) | Integrate and verify non-target development spectra. |
+| [02a](notebooks/02a_target_gate_training.ipynb) | Train the Target Gate and select its decision threshold. |
+| [02b](notebooks/02b_two_stage_spectral_classification.ipynb) | Evaluate the two-stage framework on WS17 annotated pixels. |
+| [04](notebooks/04_automated_image_prediction.ipynb) | Predict new images, extract representative ROI spectra and export results. |
 
-**Reproducing from the included labelled spectra and annotations:** run 02 to regenerate `results/prepared/prepared_spectra.npz`, then 03 (fresh training; optional checkpoint disabled by default) and 02a. The existing integrated non-target dataset can be reused. Run 02b for validation and 04 for inference. Back up the included bundles/annotations before regenerating them; some development exports overwrite existing files, while others deliberately refuse to overwrite.
+**Reproducing from the supplied data:** 02 → 03 → 02a → 02b → 04. The included integrated non-target dataset can be reused. Back up model bundles and annotations before regeneration; existing outputs may be overwritten or protected from overwriting.
 
-**Reproducing discovery:** the historical sequence is 01/01b/01c → 02 → 03 → 03a → 01d → 01e → 01f → 02a → 02b → 04. Manual ROI and candidate review decisions are sample-specific. Notebook 03a (formerly exploratory Notebook 04) and its exported WS17 reference are intentionally retained. To repeat culture extraction in 01b, obtain the authorised original scans and place them in `data/lambda-nodo-isolates/`.
+**Full discovery workflow:** 01 / 01b / 01c → 02 → 03 → 03a → 01d → 01e → 01f → 02a → 02b → 04. The order follows dependencies, not numerical order. Repeating culture extraction in 01b requires access to the original authorised scans in `data/lambda-nodo-isolates/`; derived labelled culture spectra are included.
 
-## 6. Development and evaluation results
+## Model performance
 
-The Target Gate development dataset contains 14,899 target spectra and 602 provisional non-target spectra (total 15,501 spectra across 30 region groups). The latter comprise 168 reference-based and 434 unsupervised-discovery spectra from WS14-26 and WS14-32; six additional WS14-37 spectra are exploratory only and excluded from fitting. Four-fold region-grouped validation supports a threshold of −0.45 (target recall 98.60%, non-target recall 95.34%, FaRLiP retention 95.53%, balanced accuracy 96.97%).
+Target Gate development used 14,899 target spectra and 602 provisional non-target spectra (15,501 spectra across 30 region groups). The latter comprise 168 reference-based and 434 unsupervised-discovery spectra; six further WS14-37 exploratory spectra were excluded from fitting. Four-fold region-grouped validation supported the threshold of −0.45:
 
-For evaluating the two-stage workflow, Notebook 02b used 5,134 originally annotated WS17 pixels across 12 ROIs (1,921 FaRLiP and 3,213 non-FaRLiP). The gate retained 4,652 (90.61%) and rejected 482.
+| Target Gate metric | Value |
+| --- | ---: |
+| Target recall | 98.60% |
+| Non-target recall | 95.34% |
+| FaRLiP retention | 95.53% |
+| Balanced accuracy | 96.97% |
 
-| Metric | Single-stage Combined SVM | Two-stage, end-to-end |
+On 5,134 originally annotated WS17 pixels (12 ROIs), the gate retained 4,652 pixels (90.61% coverage). The same Combined SVM was used for both comparisons.
+
+| Metric | Single stage | Two stage (end-to-end) |
 | --- | ---: | ---: |
 | FaRLiP true positives | 1,629 | 1,552 |
 | FaRLiP false positives | 505 | 100 |
@@ -135,51 +143,38 @@ For evaluating the two-stage workflow, Notebook 02b used 5,134 originally annota
 | Accuracy | 84.48% | 82.98% |
 | Balanced accuracy | 84.54% | 82.54% |
 
-The gate reduced FaRLiP false-positive predictions by 80.20% and increased precision at the expense of recall. On retained pixels only, accuracy was 91.57% (coverage 90.61%); the difference in evaluation denominators must be reported. When rejected annotated target pixels are counted as errors, end-to-end accuracy decreases. The chosen Combined SVM provides a fixed comparison; it is not claimed to outperform all nine evaluated models. See `results/models/independent_test_performance.csv` and the development notebooks for the other models.
+The two-stage approach reduced FaRLiP false positives by **80.20%**, increasing precision while sacrificing some recall. Accuracy on retained pixels was 91.57%, but this is conditional on gate acceptance and is not directly comparable to all-pixel accuracy. WS17 did not enter model fitting but informed atypical-spectrum discovery; it is not a completely blind external validation of the full workflow. Other model results are provided in `results/models/independent_test_performance.csv` and Notebook 03.
 
-## 7. Repository structure and outputs
+## Repository structure
 
 ```text
 farlip-cyanobacteria-hyperspectral-ml/
-  README.md
-  requirements.txt
-  .gitignore
-  assets/                          # Published reference and example prediction
-  data/lambda-sahara/               # Four environmental example LIF files
-  exploratory/non_target_discovery/ # WS17 discovery provenance
-  notebooks/                        # 12 development, discovery and inference notebooks
-  results/
-    cultures/                       # Labelled culture extracts
-    WS14-32_envir_lambda/            # WS14 training data and ROI annotations
-    WS17_envir_lambda/               # WS17 reference data and ROI annotations
-    explainability/                 # Small analysis summary tables
-    models/                         # Trained FaRLiP model bundle + metrics
-  target_gate_data/
-    non_target/                     # Reference-based provisional annotations
-    non_target_unsupervised/        # Additional development annotations
-    non_target_unsupervised_exploratory/ # Excluded exploratory annotations
-    non_target_integrated/          # Integrated development set
-    models/                         # Trained Target Gate
+├── assets/                 # Reference and prediction figures
+├── data/lambda-sahara/      # Four environmental example LIF files
+├── exploratory/            # WS17 discovery provenance
+├── notebooks/              # Development and prediction notebooks
+├── results/                # Labelled spectra, explainability, FaRLiP models
+├── target_gate_data/       # Non-target spectra, integrated dataset and gate
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
-Generated outputs from 04 are saved to `results/predictions/two_stage/<dataset>_series<index>_ch<channel>_<strategy>_p<percentile>/`. Each run exports a prediction `.npz` with original and refined spatial maps, gate scores, predictions, masks, wavelength metadata and filtering parameters; classification and refinement summary CSVs; single-stage versus two-stage classification, class spectra and representative-region figures; and a pixel-resolution refined map. `results/prepared/`, training checkpoints and prediction runs are intentionally not distributed or tracked by default.
+Notebook 04 saves prediction arrays, original/refined spatial maps, gate scores, masks, wavelength metadata, parameters, CSV summaries and spectral figures under `results/predictions/two_stage/`. Generated preparation caches, checkpoints and prediction runs are excluded from Git by default.
 
-## 8. Interpretation and limitations
+## Interpretation and limitations
 
-- WS17 was held out of model fitting but informed atypical-spectrum reference discovery before Target Gate development. It is not a completely blind, external validation sample for the full two-stage workflow.
-- The non-target class is provisionally annotated from fluorescence shape and manual review; it is not a confirmed biological identity. There are no independent WS17 non-target reference labels establishing a non-target recall on the test image.
-- Pixel-level predictions, connected regions and fluorescence intensity are not equivalent to cell counts, biomass, gene expression, or photosynthetic rates. In particular, representative spectra are selection-dependent qualitative illustrations.
-- The optional intensity refinement can exclude genuine faint cells. Retain the broad map and report the chosen percentile; do not infer improved quantitative performance from visual cleanliness alone.
-- Validate new environments, strains, instruments and acquisition settings before making biological claims. Do not use the test image to tune the gate threshold or claim revised reference annotations without independent review.
+- Predictions are FaRLiP-associated fluorescence phenotypes, not direct genetic, biochemical or physiological confirmation. Non-target labels are provisional; no independent WS17 non-target reference labels are available.
+- Connected regions may merge nearby cells or split filaments; they are not single-cell segmentation or cell counts. Representative spectra depend on region selection.
+- Optional intensity refinement may remove weakly fluorescent true targets. Report the chosen threshold and retain the broad classification map for comparison.
+- New strains, environments and acquisition settings require independent validation. Do not tune the threshold or revise reference labels using the evaluation image alone.
 
-## 9. Related publication and data use
+## Reference and data use
 
-The related biological study is *Far-red light photosynthesis contributes to the ecology of an inland sabkha ecosystem*, **ISME Communications** (2026), [DOI: 10.1093/ismeco/ycag370](https://doi.org/10.1093/ismeco/ycag370). The published Figure 2A example in `assets/WS14_reference_example.webp` is cropped/adapted from that article; © The Author(s) 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is a biological reference, not a result of this subsequent ML workflow.
+The biological reference image `assets/WS14_reference_example.webp` is adapted from Figure 2A of [the related paper](https://doi.org/10.1093/ismeco/ycag370), © The Author(s) 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is not an output of the machine-learning workflow.
 
-The included LIF copies preserve acquisition settings and image payload bytes; only the local account name in the embedded experiment path has been redacted (same-length replacement). The original raw files are unchanged. Only the four designated WS14/WS17 examples and their relevant derived files are included; other experimental data are excluded. Consult the paper's data-availability statement and obtain permission before sharing additional raw or derived data. Publication rights for the included culture-derived extracts and serialized models should be confirmed before a public release.
+Only four designated environmental WS14/WS17 LIF examples and relevant derived data are included. The included LIF copies preserve image data and acquisition settings; only the local account name in the embedded experiment path has been redacted. Raw culture scans are not distributed. Consult the paper's data-availability statement and confirm sharing permissions for data extracts and serialized models before public release. The paper's CC BY licence does not automatically license the software or underlying data; a separate software licence has not yet been selected.
 
-A software license has not yet been selected. Add an appropriate `LICENSE` file before licensing the code for public reuse; the article's CC BY license does not itself license all code, models or underlying data.
-
-## 10. Contact
+## Contact
 
 If you have any questions regarding this repository, please contact [Shujie Wu](mailto:shujiewu77@gmail.com).
