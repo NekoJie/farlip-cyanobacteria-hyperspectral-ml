@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this research code, please cite it as below."
+title: "Pixel-Based Detection of Far-Red Light Photoacclimation (FaRLiP) in Cyanobacteria Using Confocal Hyperspectral Fluorescence Imaging"
+authors:
+  - family-names: "Wu"
+    given-names: "Shujie"
+    orcid: "https://orcid.org/0000-0002-7349-1694"
+version: "1.0.1"
+type: software
+license: MIT
+repository-code: "https://github.com/NekoJie/farlip-cyanobacteria-hyperspectral-ml"
+keywords:
+  - FaRLiP
+  - Cyanobacteria
+  - Hyperspectral imaging
+  - Machine learning
+  - Confocal microscopy
+  - Spectral classification
