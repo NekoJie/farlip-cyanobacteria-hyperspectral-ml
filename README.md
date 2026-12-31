@@ -169,6 +169,7 @@ Notebook 04 saves prediction arrays, original/refined spatial maps, gate scores,
 - Connected regions may merge nearby cells or split filaments; they are not single-cell segmentation or cell counts. Representative spectra depend on region selection.
 - Optional intensity refinement may remove weakly fluorescent true targets. Report the chosen threshold and retain the broad classification map for comparison.
 - New strains, environments and acquisition settings require independent validation. Do not tune the threshold or revise reference labels using the evaluation image alone.
+- Pixel-level labels were inherited from culture conditions or manually annotated regions of interest. However, FaRLiP-associated cells may exhibit heterogeneous fluorescence spectra due to differences in acclimation state, intracellular pigment distribution and optical effects. Consequently, individual pixels within a positively labelled region may not uniformly exhibit characteristic FaRLiP-associated fluorescence. The reported classification metrics therefore reflect agreement with the reference annotations, and the predictions should be interpreted as spectral phenotypes rather than definitive assessments of cellular FaRLiP capability. Multiple Instance Learning may apply in the future.
 
 ## Reference and data use
 
